@@ -1,0 +1,202 @@
+{
+  "info": {
+    "_postman_id": "1f7431d7-efc5-4f35-b0b1-0cb105cde001",
+    "name": "Appointment Booking API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection for the coach appointment booking assignment using the local PostgreSQL-backed API."
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/healthz",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "healthz"
+          ]
+        },
+        "description": "Simple health endpoint to confirm the API is reachable."
+      }
+    },
+    {
+      "name": "Set Coach Availability",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"coach_id\": {{coach_id}},\n  \"day\": \"Tuesday\",\n  \"start_time\": \"09:00\",\n  \"end_time\": \"11:00\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/coaches/availability",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "coaches",
+            "availability"
+          ]
+        },
+        "description": "Creates or updates weekly coach availability for the demo coach."
+      }
+    },
+    {
+      "name": "List Available Slots",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/users/slots?coach_id={{coach_id}}&date={{slot_date}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "users",
+            "slots"
+          ],
+          "query": [
+            {
+              "key": "coach_id",
+              "value": "{{coach_id}}"
+            },
+            {
+              "key": "date",
+              "value": "{{slot_date}}"
+            }
+          ]
+        },
+        "description": "Lists open 30-minute slots for the selected coach and demo date."
+      }
+    },
+    {
+      "name": "Create Booking",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user_id\": {{user_id}},\n  \"coach_id\": {{coach_id}},\n  \"datetime\": \"{{slot_datetime}}\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/users/bookings",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "users",
+            "bookings"
+          ]
+        },
+        "description": "Books the selected slot and stores the returned booking id into the collection variable {{booking_id}}."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  const data = pm.response.json();",
+              "  if (data.id) {",
+              "    pm.collectionVariables.set('booking_id', String(data.id));",
+              "  }",
+              "} else {",
+              "  console.log('Create Booking did not return 201, booking_id not updated');",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List User Bookings",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/users/bookings?user_id={{user_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "users",
+            "bookings"
+          ],
+          "query": [
+            {
+              "key": "user_id",
+              "value": "{{user_id}}"
+            }
+          ]
+        },
+        "description": "Lists upcoming bookings for the demo user."
+      }
+    },
+    {
+      "name": "Cancel Booking",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/users/bookings/{{booking_id}}?user_id={{user_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "users",
+            "bookings",
+            "{{booking_id}}"
+          ],
+          "query": [
+            {
+              "key": "user_id",
+              "value": "{{user_id}}"
+            }
+          ]
+        },
+        "description": "Cancels the most recently created booking using the saved {{booking_id}}."
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "coach_id",
+      "value": "1"
+    },
+    {
+      "key": "user_id",
+      "value": "101"
+    },
+    {
+      "key": "slot_date",
+      "value": "2026-10-27"
+    },
+    {
+      "key": "slot_datetime",
+      "value": "2026-10-27T09:30:00Z"
+    },
+    {
+      "key": "booking_id",
+      "value": ""
+    }
+  ]
+}

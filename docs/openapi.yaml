@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: Appointment Booking API
+  version: 1.0.0
+  description: |
+    REST API for a coach appointment booking system.
+
+    Coaches can define weekly availability windows, users can view open 30-minute
+    slots for a specific date, and users can create or cancel bookings.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+tags:
+  - name: Health
+  - name: Coaches
+  - name: Users
+paths:
+  /healthz:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      operationId: healthCheck
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+
+  /coaches/availability:
+    post:
+      tags:
+        - Coaches
+      summary: Set weekly coach availability
+      operationId: setCoachAvailability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAvailabilityRequest'
+            example:
+              coach_id: 1
+              day: Tuesday
+              start_time: "09:00"
+              end_time: "11:00"
+      responses:
+        '201':
+          description: Availability created or updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityResponse'
+        '400':
+          description: Invalid request body or validation failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/slots:
+    get:
+      tags:
+        - Users
+      summary: List available 30-minute slots
+      operationId: listAvailableSlots
+      parameters:
+        - name: coach_id
+          in: query
+          required: true
+          description: Numeric coach identifier
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: date
+          in: query
+          required: true
+          description: Calendar date in YYYY-MM-DD format
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: List of available slot datetimes in UTC
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date-time
+              example:
+                - 2026-10-27T09:00:00Z
+                - 2026-10-27T09:30:00Z
+                - 2026-10-27T10:00:00Z
+        '400':
+          description: Missing or invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/bookings:
+    post:
+      tags:
+        - Users
+      summary: Book an appointment slot
+      operationId: createBooking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+            example:
+              user_id: 101
+              coach_id: 1
+              datetime: 2026-10-27T09:30:00Z
+      responses:
+        '201':
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          description: Invalid JSON or invalid datetime format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Slot is not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: slot is not available
+
+    get:
+      tags:
+        - Users
+      summary: List upcoming bookings for a user
+      operationId: listUserBookings
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          description: Numeric user identifier
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Upcoming bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingResponse'
+        '400':
+          description: Missing or invalid user id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/bookings/{id}:
+    delete:
+      tags:
+        - Users
+      summary: Cancel a booking
+      operationId: cancelBooking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Booking identifier
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - name: user_id
+          in: query
+          required: true
+          description: Owner of the booking
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '204':
+          description: Booking cancelled
+        '400':
+          description: Invalid booking id or user id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Booking not found for that user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: ok
+
+    SetAvailabilityRequest:
+      type: object
+      required:
+        - coach_id
+        - day
+        - start_time
+        - end_time
+      properties:
+        coach_id:
+          type: integer
+          format: int64
+          minimum: 1
+        day:
+          type: string
+          example: Tuesday
+        start_time:
+          type: string
+          pattern: '^[0-2][0-9]:[0-5][0-9]$'
+          example: "09:00"
+        end_time:
+          type: string
+          pattern: '^[0-2][0-9]:[0-5][0-9]$'
+          example: "11:00"
+
+    AvailabilityResponse:
+      type: object
+      required:
+        - id
+        - coach_id
+        - day
+        - start_time
+        - end_time
+      properties:
+        id:
+          type: integer
+          format: int64
+        coach_id:
+          type: integer
+          format: int64
+        day:
+          type: string
+          example: Tuesday
+        start_time:
+          type: string
+          example: "09:00"
+        end_time:
+          type: string
+          example: "11:00"
+
+    CreateBookingRequest:
+      type: object
+      required:
+        - user_id
+        - coach_id
+        - datetime
+      properties:
+        user_id:
+          type: integer
+          format: int64
+          minimum: 1
+        coach_id:
+          type: integer
+          format: int64
+          minimum: 1
+        datetime:
+          type: string
+          format: date-time
+          example: 2026-10-27T09:30:00Z
+
+    BookingResponse:
+      type: object
+      required:
+        - id
+        - user_id
+        - coach_id
+        - datetime
+      properties:
+        id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+          format: int64
+        coach_id:
+          type: integer
+          format: int64
+        datetime:
+          type: string
+          format: date-time
+          example: 2026-10-27T09:30:00Z
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: slot is not available

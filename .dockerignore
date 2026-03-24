@@ -1,0 +1,6 @@
+.git
+.gocache
+appointments.db
+tmp
+bin
+*.log
